@@ -2,7 +2,7 @@
 
 <img src="media/logo.png" width="120" alt="Logo: a speech bubble with a green cross">
 
-Healer callouts for the group chat in World of Warcraft Forever: line of sight, low mana, aggro, low health, stunned or silenced. Short lines in English and German, and only when they matter.
+Healer callouts for the group chat in World of Warcraft Forever: line of sight, low mana, aggro, low health, stunned or silenced. Short lines in the language of your game and in English, and only when they matter.
 
 **Download:** [CurseForge](https://www.curseforge.com/wow/addons/healer-alerts-forever)
 
@@ -13,6 +13,7 @@ Healer callouts for the group chat in World of Warcraft Forever: line of sight, 
 - The same message comes at most once every 20 seconds, and aggro has to last before it is reported.
 - Speaks only while your role is healer, by default only in dungeons, raids and battlegrounds.
 - On battlegrounds it only uses /say.
+- Languages: English, German, French, Spanish, Italian, Portuguese, Russian, Korean and Chinese (simplified and traditional). The second language of the messages can be chosen or switched off. Languages other than English and German have not been checked by native speakers yet, corrections are welcome.
 - Red screen edge and a discreet sound on aggro, only for you.
 - Every message can be switched off and most of them reworded: `/haf`
 
@@ -21,6 +22,8 @@ WoW locks the group chat for addons during boss fights, so no message can come t
 ## Deutsch
 
 Heiler-Meldungen für den Gruppenchat in World of Warcraft Forever: Sichtlinie, wenig Mana, Aggro, wenig Leben, betäubt oder gesilenced. Dazu ein roter Bildschirmrand und ein dezenter Ton bei Aggro, nur für dich. Auf Schlachtfeldern meldet es nur in /sagen. Einstellungen mit `/haf`.
+
+Die Meldungen kommen in deiner Spielsprache und auf Englisch; die zweite Sprache lässt sich aus einer Liste wählen oder abschalten. Es gibt Deutsch, Englisch, Französisch, Spanisch, Italienisch, Portugiesisch, Russisch, Koreanisch und Chinesisch (vereinfacht und traditionell). Die Sprachen außer Deutsch und Englisch hat noch kein Muttersprachler geprüft, Verbesserungen sind willkommen.
 
 In Bosskämpfen sperrt WoW den Gruppenchat für Addons, dort kommt also keine Meldung. Im Dungeon bewährt haben sich bisher Sichtlinie, Aggro und wenig Mana, alles andere ist nur außerhalb des Spiels getestet.
 

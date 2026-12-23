@@ -4,7 +4,7 @@ local _, ns = ...
 
 local PAUSE = 20            -- seconds between two messages with the same text
 local PAUSE_OTHER = 8       -- seconds until a different effect may be reported
--- What the client calls the effect, and the text for it (see ns.TEXTS).
+-- What the client calls the effect, and the text for it (see Locale.lua).
 local KINDS = {
     STUN = "ControlStun", STUN_MECHANIC = "ControlStun",
     SILENCE = "ControlSilence", PACIFYSILENCE = "ControlSilence", SCHOOL_INTERRUPT = "ControlSilence",

@@ -2,9 +2,7 @@
 -- It stands on its own on the screen and only appears while it is needed.
 local _, ns = ...
 
-local german = GetLocale() == "deDE"
-local ON = german and "Heiler-Meldungen: AN" or "Healer alerts: ON"
-local OFF = german and "Heiler-Meldungen: AUS" or "Healer alerts: OFF"
+local ON, OFF = ns.L("Healer alerts: ON"), ns.L("Healer alerts: OFF")
 
 local button
 local function place()

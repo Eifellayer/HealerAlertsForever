@@ -3,7 +3,8 @@ local _, ns = ...
 
 ns.DEFAULTS = {
     enabled = true,
-    language = "both",          -- "both", "de" or "en"
+    language = "auto",          -- first language of the messages: "auto" is the one of the game (see Locale.lua)
+    language2 = "enUS",         -- second one, "none" for only one language
     healerOnly = true,          -- stay quiet while the player has another role
     debug = false, debugLog = {},  -- what the addon saw and did, for bug reports; stays on this computer
     icons = true,               -- raid target icon in front of the urgent messages
@@ -34,27 +35,6 @@ ns.DEFAULTS = {
 ns.LIMITS = {
     sightAttempts = { 1, 10, 1 }, sightWindow = { 1, 15, 1 }, sightPause = { 5, 120, 5 },
     manaPercent = { 10, 60, 5 }, healthPercent = { 10, 80, 5 }, windowScale = { 60, 200, 10 },
-}
-
-ns.TEXTS = {
-    Sight = { de = "{name}: außer Sicht", en = "{name}: Out of line of sight" },
-    Mana = { de = "Wenig Mana", en = "Low mana" },
-    Empty = { de = "Kein Mana mehr", en = "Out of mana" },
-    Aggro = { de = "Aggro auf mir", en = "Aggro on me" },
-    Health = { de = "Wenig Leben", en = "Low health" },
-    Death = { de = "Heiler tot", en = "Healer down" },
-    Control = { de = "Bin im CC oder gesilenced", en = "CC'd or silenced" },
-    ControlStun = { de = "Betäubt", en = "Stunned" },
-    ControlSilence = { de = "Gesilenced, keine Heilung", en = "Silenced, no heals" },
-    ControlRoot = { de = "Bewegungsunfähig", en = "Rooted" },
-    ControlFear = { de = "In Furcht", en = "Feared" },
-    Drink = { de = "Trinke kurz", en = "Drinking" },
-    DrinkDone = { de = "Fertig getrunken", en = "Done drinking" },
-    Ready = { de = "Brauche noch Mana", en = "Need more mana" },
-    Resurrect = { de = "{name}: Wiederbelebung läuft", en = "{name}: Resurrecting you" },
-    ResurrectSomeone = { de = "Wiederbelebung läuft", en = "Resurrecting" },
-    ResurrectAll = { de = "Wiederbelebung für alle", en = "Mass resurrection" },
-    Innervate = { de = "{name}: Anregen auf dir", en = "{name}: Innervate on you" },
 }
 
 ns.TAG = "[Healer Alerts] "
@@ -115,12 +95,22 @@ function ns.OnRefresh(func) refreshers[#refreshers + 1] = func end
 function ns.Refresh() for _, func in ipairs(refreshers) do func() end end
 
 -- Defaults that changed later also reach settings saved before; everything else stays as chosen.
-local SETTINGS = 6      -- raise it together with a new line in upgrade()
+local SETTINGS = 7      -- raise it together with a new line in upgrade()
 local function upgrade(db)
     local from = type(db.settings) == "number" and db.settings or 1
     if from < 2 then db.instancesOnly, db.drinkDone = true, false end
     if from < 4 then db.icons = true end
     if from < 5 and db.sightPause == 15 then db.sightPause = 20 end
+    if from < 7 then
+        -- "both", "de" and "en" were the only choices.
+        if db.language == "de" then
+            db.language, db.language2 = "deDE", "none"
+        elseif db.language == "en" then
+            db.language, db.language2 = "enUS", "none"
+        else
+            db.language, db.language2 = "auto", "enUS"
+        end
+    end
     db.settings = SETTINGS
 end
 
@@ -208,16 +198,14 @@ local function groupChannel()
 end
 
 -- variant names a more exact built-in text; the player's own wording always wins.
-function ns.BuildText(kind, name, variant, icon)
+function ns.BuildText(kind, name, variant, icon, onlyFirst)
     local text = ns.db["text" .. kind]
     icon = icon and not text:find("{rt%d}") and icon or ""
     if not text:match("%S") then
-        local built = ns.TEXTS[variant or kind]
-        text = built[ns.db.language]
-        if not text then
-            -- Name the player only once when both languages are used.
-            text = built.de .. " / " .. built.en:gsub("^{name}: ", "")
-        end
+        local first, second = ns.MessageLanguages()
+        text = ns.TEXTS[first][variant or kind]
+        -- Name the player only once when two languages are used.
+        if second and not onlyFirst then text = text .. " / " .. ns.TEXTS[second][variant or kind]:gsub("^{name}: ", "") end
     end
     return icon .. (text:gsub("{name}", function() return name or "" end))
 end
@@ -243,6 +231,7 @@ function ns.Say(kind, name, whisperTo, variant)
     if ns.ChatLocked() then ns.LogSkip(kind, "the game locks the chat") return false end
     local text = ns.BuildText(kind, name, variant, ns.db.icons and ICONS[kind])
     if #text > MAX_BYTES then text = ns.BuildText(kind, name, variant) end
+    if #text > MAX_BYTES then text = ns.BuildText(kind, name, variant, nil, true) end
     -- A long own text goes out without the short name rather than not at all.
     if ns.db.tag and #ns.TAG + #text <= MAX_BYTES then text = ns.TAG .. text end
     local channel = groupChannel()

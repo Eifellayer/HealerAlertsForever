@@ -52,7 +52,7 @@ function ns.ShowAggroText(seconds)
         words.text:SetFont(STANDARD_TEXT_FONT, 28, "OUTLINE")
         words.text:SetPoint("CENTER", 0, 0)
         words.text:SetTextColor(1, 0.12, 0.08)
-        words.text:SetText(SKULL .. (GetLocale() == "deDE" and " Du hast Aggro! " or " You have aggro! ") .. SKULL)
+        words.text:SetText(SKULL .. " " .. ns.L("You have aggro!") .. " " .. SKULL)
         words:SetScript("OnUpdate", function(self, elapsed)
             self.left = self.left - elapsed
             if self.left <= 0 then self:Hide() end

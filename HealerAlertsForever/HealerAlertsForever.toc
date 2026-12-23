@@ -2,6 +2,15 @@
 ## Title: Healer Alerts Forever
 ## Notes: Healer messages for your group: line of sight, low mana, aggro, low health, stunned or silenced. Red screen edge and sound on aggro.
 ## Notes-deDE: Heiler-Meldungen für deine Gruppe: Sichtlinie, wenig Mana, Aggro, wenig Leben, betäubt oder gesilenced. Roter Bildschirmrand und Ton bei Aggro.
+## Notes-frFR: Messages de soigneur pour ton groupe : ligne de vue, peu de mana, aggro, vie basse, étourdi ou réduit au silence.
+## Notes-esES: Avisos de sanador para tu grupo: línea de visión, poco maná, aggro, poca vida, aturdido o silenciado.
+## Notes-esMX: Avisos de sanador para tu grupo: línea de visión, poco maná, aggro, poca vida, aturdido o silenciado.
+## Notes-itIT: Messaggi del guaritore per il tuo gruppo: visuale, poco mana, aggro, poca vita, stordito o silenziato.
+## Notes-ptBR: Avisos de curador para o seu grupo: linha de visão, pouca mana, aggro, pouca vida, atordoado ou silenciado.
+## Notes-ruRU: Сообщения лекаря для группы: поле зрения, мало маны, агро, мало здоровья, оглушение или немота.
+## Notes-koKR: 파티를 위한 힐러 알림: 시야, 마나 부족, 어그로, 낮은 생명력, 기절 또는 침묵.
+## Notes-zhCN: 治疗者的队伍通报：视野、蓝量低、仇恨、血量低、昏迷或沉默。
+## Notes-zhTW: 治療者的隊伍通報：視線、魔力低、仇恨、血量低、昏迷或沉默。
 ## Version: 1.0.1
 ## IconTexture: Interface\Icons\Spell_Holy_FlashHeal
 ## SavedVariables: HealerAlertsForeverDB
@@ -9,6 +18,7 @@
 ## X-License: MIT
 ## X-Curse-Project-ID: 1897944
 
+Locale.lua
 Core.lua
 Sight.lua
 Sounds.lua

@@ -2,8 +2,7 @@
 -- player's own, and whatever other addons share through LibSharedMedia (used only if it is there).
 local _, ns = ...
 
-local german = GetLocale() == "deDE"
-local function T(english, deutsch) return german and deutsch or english end
+local L = ns.L
 
 local FOLDER = "Interface\\AddOns\\HealerAlertsForever\\Sounds\\"
 -- A folder of its own, because an update replaces everything in the addon's folder.
@@ -12,25 +11,25 @@ local CHANNEL = "Master"
 
 -- The sounds of the ping system have no name in SOUNDKIT, only their number.
 local PING = {
-    { 233590, T("Ping: notice", "Ping: Hinweis") },
-    { 233595, T("Ping: warning", "Ping: Warnung") },
-    { 233592, T("Ping: assist", "Ping: Hilfe") },
-    { 233594, T("Ping: on my way", "Ping: Unterwegs") },
-    { 233593, T("Ping: attack", "Ping: Angriff") },
+    { 233590, L("Ping: notice") },
+    { 233595, L("Ping: warning") },
+    { 233592, L("Ping: assist") },
+    { 233594, L("Ping: on my way") },
+    { 233593, L("Ping: attack") },
 }
 local GAME = {
-    { "RAID_WARNING", T("Raid warning", "Schlachtzugswarnung") },
-    { "READY_CHECK", T("Ready check", "Bereitschaftscheck") },
-    { "RAID_BOSS_EMOTE_WARNING", T("Boss warning", "Bosswarnung") },
-    { "UI_RAID_BOSS_WHISPER_WARNING", T("Boss whisper", "Bossflüstern") },
-    { "ALARM_CLOCK_WARNING_2", T("Alarm clock 1", "Wecker 1") },
-    { "ALARM_CLOCK_WARNING_3", T("Alarm clock 2", "Wecker 2") },
-    { "MAP_PING", T("Map ping", "Kartensignal") },
+    { "RAID_WARNING", L("Raid warning") },
+    { "READY_CHECK", L("Ready check") },
+    { "RAID_BOSS_EMOTE_WARNING", L("Boss warning") },
+    { "UI_RAID_BOSS_WHISPER_WARNING", L("Boss whisper") },
+    { "ALARM_CLOCK_WARNING_2", L("Alarm clock 1") },
+    { "ALARM_CLOCK_WARNING_3", L("Alarm clock 2") },
+    { "MAP_PING", L("Map ping") },
 }
 local ADDON = {
-    { "SoftGong", T("Soft gong", "Sanfter Gong") },
-    { "SoftBell", T("Soft bell", "Weiche Glocke") },
-    { "SoftPulse", T("Soft pulse", "Gedämpfter Puls") },
+    { "SoftGong", L("Soft gong") },
+    { "SoftBell", L("Soft bell") },
+    { "SoftPulse", L("Soft pulse") },
 }
 
 local function playKit(id)
@@ -59,7 +58,7 @@ local function list()
     for _, entry in ipairs(ADDON) do
         add("addon:" .. entry[1], entry[2], function() return playFile(FOLDER .. entry[1] .. ".ogg") end)
     end
-    add("own", T("My own file", "Meine eigene Datei"), function()
+    add("own", L("My own file"), function()
         return playFile(OWN_FILE .. ".ogg") or playFile(OWN_FILE .. ".mp3")
     end)
     local media = LibStub and LibStub("LibSharedMedia-3.0", true)

@@ -1,8 +1,7 @@
 -- Settings window with tabs, opened by /haf or from the game's addon settings.
 local _, ns = ...
 
-local german = GetLocale() == "deDE"
-local function T(english, deutsch) return german and deutsch or english end
+local L = ns.L
 
 local WIDTH, HEIGHT = 640, 534
 local window
@@ -64,6 +63,51 @@ local function choice(page, words, key, values, y)
     end
 end
 
+-- A button with the chosen entry; a click opens the list of all entries below it. Only one list is open at a time.
+local openList
+local function closeList()
+    if openList then openList:Hide() end
+    openList = nil
+end
+
+local function list(page, key, values, x, y, width)
+    local menu
+    local button = ns.StyledButton(page, width, 24, function()
+        local open = openList == menu
+        closeList()
+        if not open then
+            menu:Show()
+            openList = menu
+        end
+    end)
+    button:SetPoint("TOPLEFT", x, y)
+    ns.OnRefresh(function()
+        for _, entry in ipairs(values) do
+            if entry[1] == ns.db[key] then button.label:SetText(entry[2] .. "  v") end
+        end
+    end)
+    menu = ns.StyledFrame("Frame", page, "small")
+    menu:SetFrameStrata("FULLSCREEN_DIALOG")
+    menu:EnableMouse(true)
+    menu:SetSize(width, #values * 22 + 8)
+    -- It opens upwards, there is more room above than below.
+    menu:SetPoint("TOPLEFT", x, y + #values * 22 + 10)
+    for i, entry in ipairs(values) do
+        local row = ns.StyledButton(menu, width - 8, 22, function()
+            ns.db[key] = entry[1]
+            closeList()
+        end, function() return ns.db[key] == entry[1] end)
+        row:SetPoint("TOPLEFT", 4, -4 - (i - 1) * 22)
+        row.label:SetText(entry[2])
+    end
+    -- Nothing of the page may shine through.
+    ns.OnRefresh(function()
+        local color = ns.Style().small.color
+        menu:SetBackdropColor(color[1], color[2], color[3], 1)
+    end)
+    menu:Hide()
+end
+
 local function ownText(page, kind, x, y, width)
     local key = "text" .. kind
     local box = ns.StyledFrame("EditBox", page, "small")
@@ -109,89 +153,86 @@ end
 
 local function messagesPage(page)
     local rows = {
-        { "Mana", "mana", T("Low mana", "Wenig Mana"), "manaPercent" },
-        { "Empty", "empty", T("Out of mana", "Mana leer") },
-        { "Aggro", "aggro", "Aggro" },
-        { "Health", "health", T("Low health", "Wenig Leben"), "healthPercent",
+        { "Mana", "mana", L("Low mana"), "manaPercent" },
+        { "Empty", "empty", L("Out of mana") },
+        { "Aggro", "aggro", L("Aggro") },
+        { "Health", "health", L("Low health"), "healthPercent",
             -- The red warning of the game has its own fixed limit.
             function() return ns.HealthSource() == "value" end },
-        { "Control", "control", T("Stunned, silenced", "Bewegungsunfähig, gesilenced") },
-        { "Death", "death", T("My death", "Mein Tod") },
+        { "Control", "control", L("Stunned, silenced") },
+        { "Death", "death", L("My death") },
     }
     messageRows(page, rows)
     local note = text(page, "", 0, -210, "GameFontHighlightSmall", "text", 590)
     ns.OnRefresh(function()
         local source = ns.HealthSource()
-        local words = T("Your mana is estimated from your spell costs, the game hides the exact value. ",
-            "Dein Mana wird über Zauberkosten geschätzt, das Spiel verbirgt den genauen Wert. ")
+        local words = L("Your mana is estimated from your spell costs, the game hides the exact value.")
         if source == "warning" then
-            words = words .. T("Your health is hidden too: the message follows the red warning of the game at about 35 %.",
-                "Auch dein Leben ist verborgen: Die Meldung folgt der roten Warnung des Spiels bei etwa 35 %.")
+            words = words .. " " .. L("Your health is hidden too: the message follows the red warning of the game at about 35 %.")
         elseif source == "off" then
-            words = words .. T("Low health needs the red low health warning, which is switched off in the game settings.",
-                "Für wenig Leben muss die rote Lebenswarnung in den Spieleinstellungen eingeschaltet sein.")
+            words = words .. " " .. L("Low health needs the red low health warning, which is switched off in the game settings.")
         elseif source == "none" then
-            words = words .. T("Low health cannot be detected in this version of the game.",
-                "Wenig Leben lässt sich in dieser Fassung des Spiels nicht erkennen.")
+            words = words .. " " .. L("Low health cannot be detected in this version of the game.")
         end
         note:SetText(words)
     end)
-    choice(page, T("Language", "Sprache"), "language", {
-        { "both", "Deutsch / English", 150 }, { "de", "Deutsch", 90 }, { "en", "English", 90 },
-    }, -262)
-    check(page, T("Only when I am the healer", "Nur wenn ich der Heiler bin"), "healerOnly", 0, -302)
-    check(page, T("Only in instances and battlegrounds", "Nur in Instanzen und Schlachtfeldern"), "instancesOnly", 0, -336)
-    check(page, T("Icons such as a skull in the chat", "Symbole wie Totenkopf im Chat"), "icons", 300, -336)
-    check(page, T("Button in groups without roles", "Knopf in Gruppen ohne Rolle"), "roleButton", 300, -302)
-    check(page, T("Start with [Healer Alerts]", "Mit [Healer Alerts] beginnen"), "tag", 0, -370)
-    check(page, T("Battlegrounds: only /say", "Schlachtfeld: nur /sagen"), "battlegroundSay", 300, -370)
+    local first = { { "auto", L("Automatic") .. " (" .. ns.LanguageName(ns.GAME_LANGUAGE) .. ")" } }
+    local second = { { "none", L("Only one language") } }
+    for _, language in ipairs(ns.LANGUAGES) do
+        first[#first + 1] = language
+        second[#second + 1] = language
+    end
+    text(page, L("Languages"), 0, -266)
+    list(page, "language", first, 126, -262, 226)
+    list(page, "language2", second, 364, -262, 226)
+    check(page, L("Only when I am the healer"), "healerOnly", 0, -302)
+    check(page, L("Only in instances and battlegrounds"), "instancesOnly", 0, -336)
+    check(page, L("Icons such as a skull in the chat"), "icons", 300, -336)
+    check(page, L("Button in groups without roles"), "roleButton", 300, -302)
+    check(page, L("Start with [Healer Alerts]"), "tag", 0, -370)
+    check(page, L("Battlegrounds: only /say"), "battlegroundSay", 300, -370)
 end
 
 local function morePage(page)
     messageRows(page, {
-        { "Resurrect", "resurrect", T("I resurrect someone", "Ich belebe jemanden") },
-        { "Innervate", "innervate", T("Innervate on others", "Anregen auf andere") },
-        { "Drink", "drink", T("I start drinking", "Ich trinke") },
-        { "DrinkDone", "drinkDone", T("Done drinking", "Fertig getrunken") },
-        { "Ready", "ready", T("Ready check, low mana", "Bereitschaftscheck ohne Mana") },
+        { "Resurrect", "resurrect", L("I resurrect someone") },
+        { "Innervate", "innervate", L("Innervate on others") },
+        { "Drink", "drink", L("I start drinking") },
+        { "DrinkDone", "drinkDone", L("Done drinking") },
+        { "Ready", "ready", L("Ready check, low mana") },
     })
-    text(page, T("{name} is the player. The ready check message comes below about 40 % mana or while you drink.",
-        "{name} ist der Spieler. Beim Bereitschaftscheck kommt die Meldung unter etwa 40 % Mana oder beim Trinken."),
+    text(page, L("{name} is the player. The ready check message comes below about 40 % mana or while you drink."),
         0, -180, "GameFontHighlightSmall", "text", 590)
-    check(page, T("Keep a log to find mistakes (only on this computer)",
-        "Protokoll für die Fehlersuche führen (nur auf diesem PC)"), "debug", 0, -220)
-    text(page, T("/haf debug shows the last lines, /haf debug clear empties it.",
-        "/haf debug zeigt die letzten Zeilen, /haf debug clear leert es."), 28, -246, "GameFontHighlightSmall")
+    check(page, L("Keep a log to find mistakes (only on this computer)"), "debug", 0, -220)
+    text(page, L("/haf debug shows the last lines, /haf debug clear empties it."), 28, -246, "GameFontHighlightSmall")
 end
 
 local function sightPage(page)
-    check(page, T("Report players out of my line of sight", "Spieler ohne Sichtlinie melden"), "sight", 0, 0)
-    text(page, T("Works with HealBot, click casting, mouseover macros and your target.",
-        "Geht mit HealBot, Klickzaubern, Mouseover-Makros und deinem Ziel."), 28, -28, "GameFontHighlightSmall")
-    choice(page, T("Send to", "Senden an"), "sightChannel", {
-        { "group", T("Group chat", "Gruppenchat"), 150 }, { "whisper", T("Whisper", "Flüstern"), 120 },
+    check(page, L("Report players out of my line of sight"), "sight", 0, 0)
+    text(page, L("Works with HealBot, click casting, mouseover macros and your target."), 28, -28, "GameFontHighlightSmall")
+    choice(page, L("Send to"), "sightChannel", {
+        { "group", L("Group chat"), 150 }, { "whisper", L("Whisper"), 120 },
     }, -64)
-    number(page, T("Failed casts before the message", "Fehlversuche bis zur Meldung"), "sightAttempts", "", 0, -108, 300)
-    number(page, T("Within", "Innerhalb von"), "sightWindow", " s", 0, -140, 300)
-    number(page, T("Pause for the same player", "Pause beim selben Spieler"), "sightPause", " s", 0, -172, 300)
-    text(page, T("Text ({name} is the player)", "Text ({name} ist der Spieler)"), 0, -218)
+    number(page, L("Failed casts before the message"), "sightAttempts", "", 0, -108, 300)
+    number(page, L("Within"), "sightWindow", " s", 0, -140, 300)
+    number(page, L("Pause for the same player"), "sightPause", " s", 0, -172, 300)
+    text(page, L("Text ({name} is the player)"), 0, -218)
     ownText(page, "Sight", 0, -240, 590)
 end
 
 local function warningPage(page)
-    text(page, T("Only you see and hear this when you get aggro in a group.",
-        "Das siehst und hörst nur du, wenn du in einer Gruppe Aggro bekommst."), 0, 0, "GameFontHighlightSmall")
+    text(page, L("Only you see and hear this when you get aggro in a group."), 0, 0, "GameFontHighlightSmall")
     -- Switching one on shows what it does.
-    check(page, T("Red screen edge", "Roter Bildschirmrand"), "aggroGlow", 0, -30, ns.ShowGlow)
-    check(page, T("Words on the screen", "Schrift auf dem Bildschirm"), "aggroWords", 300, -30, function() ns.ShowAggroText(3) end)
-    check(page, T("Sound", "Ton"), "aggroSound", 0, -64, function() ns.PlayWarning() end)
+    check(page, L("Red screen edge"), "aggroGlow", 0, -30, ns.ShowGlow)
+    check(page, L("Words on the screen"), "aggroWords", 300, -30, function() ns.ShowAggroText(3) end)
+    check(page, L("Sound"), "aggroSound", 0, -64, function() ns.PlayWarning() end)
 
     local problem
     local function play()
         problem = not ns.PlayWarning()
     end
     local function step(by) return function() ns.StepSound(by) play() end end
-    text(page, T("Sound to play", "Welcher Ton"), 0, -112)
+    text(page, L("Sound to play"), 0, -112)
     local back = ns.StyledButton(page, 28, 24, step(-1))
     back:SetPoint("TOPLEFT", 150, -108)
     back.label:SetText("<")
@@ -202,48 +243,42 @@ local function warningPage(page)
     forward.label:SetText(">")
     local listen = ns.StyledButton(page, 130, 24, play)
     listen:SetPoint("TOPLEFT", 460, -108)
-    listen.label:SetText(T("Listen", "Anhören"))
+    listen.label:SetText(L("Listen"))
     local missing = text(page, "", 150, -142, "GameFontHighlightSmall", "text", 440)
     ns.OnRefresh(function()
         local chosen, place, count = ns.SoundName()
         name:SetText(chosen .. " (" .. place .. "/" .. count .. ")")
-        missing:SetText(problem and T("This sound could not be played. Another one is used instead.",
-            "Dieser Ton ließ sich nicht abspielen. Stattdessen kommt ein anderer aus der Liste.") or "")
+        missing:SetText(problem and L("This sound could not be played. Another one is used instead.") or "")
     end)
 
-    text(page, T("Use a sound of your own:", "Einen eigenen Ton verwenden:"), 0, -190)
-    text(page, T("1. Close WoW and create the folder HealerAlertsSounds in Interface\\AddOns.",
-        "1. Schließ WoW und lege in Interface\\AddOns den Ordner HealerAlertsSounds an."), 0, -214, "GameFontHighlightSmall")
-    text(page, T("2. Put your file there and name it alarm.ogg or alarm.mp3.",
-        "2. Leg deine Datei hinein und nenne sie alarm.ogg oder alarm.mp3."), 0, -234, "GameFontHighlightSmall")
-    text(page, T("3. Start WoW and choose \"My own file\" above.",
-        "3. Starte WoW und wähle oben „Meine eigene Datei“."), 0, -254, "GameFontHighlightSmall")
+    text(page, L("Use a sound of your own:"), 0, -190)
+    text(page, L("1. Close WoW and create the folder HealerAlertsSounds in Interface\\AddOns."), 0, -214, "GameFontHighlightSmall")
+    text(page, L("2. Put your file there and name it alarm.ogg or alarm.mp3."), 0, -234, "GameFontHighlightSmall")
+    text(page, L("3. Start WoW and choose \"My own file\" above."), 0, -254, "GameFontHighlightSmall")
 end
 
 local function windowPage(page)
-    check(page, T("Show the mana of my group", "Mana meiner Gruppe anzeigen"), "manaWindow", 0, 0)
-    choice(page, T("Players", "Spieler"), "windowWho", {
-        { "mana", T("Everyone with mana", "Alle mit Mana"), 170 }, { "healers", T("Healers only", "Nur Heiler"), 130 },
+    check(page, L("Show the mana of my group"), "manaWindow", 0, 0)
+    choice(page, L("Players"), "windowWho", {
+        { "mana", L("Everyone with mana"), 170 }, { "healers", L("Healers only"), 130 },
     }, -40)
-    number(page, T("Size", "Größe"), "windowScale", " %", 0, -84, 150)
-    check(page, T("Lock the position", "Position sperren"), "windowLocked", 0, -124)
-    text(page, T("Drag the window with the left mouse button.", "Zieh das Fenster mit der linken Maustaste."),
+    number(page, L("Size"), "windowScale", " %", 0, -84, 150)
+    check(page, L("Lock the position"), "windowLocked", 0, -124)
+    text(page, L("Drag the window with the left mouse button."),
         28, -152, "GameFontHighlightSmall")
     local reset = ns.StyledButton(page, 180, 26, function() ns.ResetWindow() ns.ResetRoleButton() end)
     reset:SetPoint("TOPLEFT", 0, -184)
-    reset.label:SetText(T("Back to the middle", "Zurück in die Mitte"))
+    reset.label:SetText(L("Back to the middle"))
 end
 
 local function stylePage(page)
-    choice(page, T("Style", "Stil"), "style", {
-        { "auto", T("Like the game", "Wie das Spiel"), 120 }, { "classic", T("Classic", "Klassisch"), 100 },
-        { "modern", "Modern", 100 }, { "class", T("Class color", "Klassenfarbe"), 110 },
+    choice(page, L("Style"), "style", {
+        { "auto", L("Like the game"), 120 }, { "classic", L("Classic"), 100 },
+        { "modern", L("Modern"), 100 }, { "class", L("Class color"), 110 },
     }, 0)
-    text(page, T("\"Like the game\" is classic in WoW Forever and modern in Retail.",
-        "„Wie das Spiel“ ist in WoW Forever klassisch und in Retail modern."), 0, -40, "GameFontHighlightSmall")
-    check(page, T("Healer Alerts Forever switched on", "Healer Alerts Forever eingeschaltet"), "enabled", 0, -80)
-    text(page, T("/haf opens this window, /haf off and /haf on switch all messages.",
-        "/haf öffnet dieses Fenster, /haf aus und /haf an schalten alle Meldungen."),
+    text(page, L("\"Like the game\" is classic in WoW Forever and modern in Retail."), 0, -40, "GameFontHighlightSmall")
+    check(page, L("Healer Alerts Forever switched on"), "enabled", 0, -80)
+    text(page, L("/haf opens this window, /haf off and /haf on switch all messages."),
         28, -108, "GameFontHighlightSmall", "text", 560)
 end
 
@@ -261,20 +296,20 @@ local function createOptions()
     window:RegisterForDrag("LeftButton")
     window:SetScript("OnDragStart", window.StartMoving)
     window:SetScript("OnDragStop", window.StopMovingOrSizing)
-    window:SetScript("OnHide", function() ns.preview = false end)
+    window:SetScript("OnHide", function() ns.preview = false closeList() end)
     text(window, "Healer Alerts Forever", 25, -22, "GameFontNormalLarge", "title")
     local close = ns.StyledButton(window, 26, 26, function() window:Hide() end)
     close:SetPoint("TOPLEFT", WIDTH - 48, -18)
     close.label:SetText("x")
 
     local tabs = {
-        { T("Messages", "Meldungen"), messagesPage }, { T("More", "Weitere"), morePage },
-        { T("Line of sight", "Sichtlinie"), sightPage },
-        { T("Warning", "Warnung"), warningPage },
-        { T("Mana window", "Mana-Fenster"), windowPage }, { T("Look", "Aussehen"), stylePage },
+        { L("Messages"), messagesPage }, { L("More"), morePage },
+        { L("Line of sight"), sightPage },
+        { L("Warning"), warningPage },
+        { L("Mana window"), windowPage }, { L("Look"), stylePage },
     }
     for i, tab in ipairs(tabs) do
-        local button = ns.StyledButton(window, 94, 28, function() current = i end, function() return current == i end)
+        local button = ns.StyledButton(window, 94, 28, function() current = i closeList() end, function() return current == i end)
         button:SetPoint("TOPLEFT", 25 + (i - 1) * 99.2, -56)
         button.label:SetText(tab[1])
         local page = CreateFrame("Frame", nil, window)
@@ -303,7 +338,7 @@ ns.On("ADDON_LOADED", function(name)
     local button = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
     button:SetSize(220, 26)
     button:SetPoint("TOPLEFT", 16, -16)
-    button:SetText(T("Open Healer Alerts Forever", "Healer Alerts Forever öffnen"))
+    button:SetText(L("Open Healer Alerts Forever"))
     button:SetScript("OnClick", ns.ToggleOptions)
     Settings.RegisterAddOnCategory(Settings.RegisterCanvasLayoutCategory(panel, "Healer Alerts Forever"))
 end)
@@ -314,10 +349,10 @@ SlashCmdList["HEALERALERTSFOREVER"] = function(input)
     input = (input or ""):lower():match("^%s*(.-)%s*$")
     if input == "debug clear" then
         wipe(ns.db.debugLog)
-        print("Healer Alerts Forever: " .. T("log emptied", "Protokoll geleert"))
+        print("Healer Alerts Forever: " .. L("log emptied"))
     elseif input == "debug" then
         local log = ns.db.debugLog
-        print("Healer Alerts Forever: " .. (ns.db.debug and T("log", "Protokoll") or T("log is off", "Protokoll ist aus"))
+        print("Healer Alerts Forever: " .. (ns.db.debug and L("log") or L("log is off"))
             .. " (" .. #log .. ")")
         for i = math.max(1, #log - 14), #log do print(log[i]) end
     elseif input == "status" then
@@ -325,7 +360,7 @@ SlashCmdList["HEALERALERTSFOREVER"] = function(input)
     elseif input == "on" or input == "an" or input == "off" or input == "aus" then
         ns.db.enabled = input == "on" or input == "an"
         ns.Refresh()
-        print("Healer Alerts Forever: " .. (ns.db.enabled and T("on", "an") or T("off", "aus")))
+        print("Healer Alerts Forever: " .. (ns.db.enabled and L("on") or L("off")))
     else
         ns.ToggleOptions()
     end

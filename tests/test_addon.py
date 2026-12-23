@@ -21,7 +21,8 @@ function wipe(t) for k in pairs(t) do t[k]=nil end end
 function print(t) printed[#printed+1]=t end
 function issecretvalue(v) return v~=nil and (v==H or secret[v]==true) end
 function GetTime() return now end
-function GetLocale() return "deDE" end
+client="deDE"
+function GetLocale() return client end
 function GetBuildInfo() return "1","1","d",build end
 function UnitExists(u) return real(u)~=nil end
 function UnitIsPlayer(u) return real(u)~="npc" end
@@ -101,7 +102,8 @@ function err(n,step,m) for _=1,n do now=now+(step or 0.5); event("UI_ERROR_MESSA
 function wait(s) now=now+(s or 1)
  -- an enemy that never casts hits the player
  if threat==3 and casting==nil and not nohit then event("UNIT_COMBAT","player","WOUND","",8,1) end tick() end
-function press(label) for _,w in ipairs(widgets) do if w.kind=="Button" and rawget(w,"label") and w.label.text==label then w.scripts.OnClick(w) return end end error("no button "..label) end
+-- nth is needed where several buttons have the same words, as in the two lists of languages.
+function press(label,nth) for _,w in ipairs(widgets) do if w.kind=="Button" and rawget(w,"label") and w.label.text==label then nth=(nth or 1)-1 if nth==0 then w.scripts.OnClick(w) return end end end error("no button "..label) end
 function glow() for _,w in ipairs(widgets) do if w.scripts.OnUpdate and not rawget(w,"text") then return w end end end
 function words() for _,w in ipairs(widgets) do if w.scripts.OnUpdate and rawget(w,"text") then return w end end end
 function off(...) for _,k in ipairs{...} do HealerAlertsForeverDB[k]=false end end
@@ -342,7 +344,7 @@ event("ENCOUNTER_END",1,"Herod",1,5,1) assert(has("BOSS over: Herod, won")==1)""
 run("log: start", LOG + 'event("PLAYER_ENTERING_WORLD") assert(has("--- version")==1 and has("drinkDone")==1)', [])
 run("log: nothing when alone", LOG + 'grouped=false event("PLAYER_REGEN_DISABLED") combat=true realmana=100 wait() wait(3) assert(#d==0)', [])
 run("log: own mistakes", LOG + 'local got geterrorhandler=function() return function(e) got=e end end C_LossOfControl={GetActiveLossOfControlData=function() return {locType={}} end} ns.On("X",function() error("oops") end) event("X") assert(got:find("oops") and has("ERROR in X")==1)', [])
-run("settings from the last version", "local d=HealerAlertsForeverDB assert(d.icons and not d.instancesOnly and d.drinkDone and d.sightPause==20 and d.settings==6)", [], "HealerAlertsForeverDB={settings=3,icons=false,instancesOnly=false,drinkDone=true,sightPause=15}")
+run("settings from the last version", "local d=HealerAlertsForeverDB assert(d.icons and not d.instancesOnly and d.drinkDone and d.sightPause==20 and d.settings==7)", [], "HealerAlertsForeverDB={settings=3,icons=false,instancesOnly=false,drinkDone=true,sightPause=15}")
 # choice of sounds
 ALL = "for _,n in ipairs{'SoftGong','SoftBell','SoftPulse'} do files[n..'.ogg']=true end "
 run("chosen sound of the addon", ALL + "combat=true threat=3 HealerAlertsForeverDB.aggroSoundKey='addon:SoftBell' wait() wait(2) assert(#played==1 and played[1]=='SoftBell.ogg')", [AGGRO])
@@ -375,7 +377,7 @@ for _,w in ipairs(widgets) do if w.kind=="StatusBar" and w.shown then bars=bars+
 run("mana window hidden when alone", '''HealerAlertsForeverDB.manaWindow=true wait() grouped=false wait()
 for _,w in ipairs(widgets) do if w.kind=="StatusBar" then assert(not w.parent.shown) end end''', [])
 run("mana window off by default", """wait() for _,w in ipairs(widgets) do assert(w.kind~="StatusBar") end""", [])
-run("options", '''SlashCmdList.HEALERALERTSFOREVER("") press("Flüstern") press("Modern") press("Klassisch") press("Klassenfarbe") press("Nur Heiler") press("English")
+run("options", '''SlashCmdList.HEALERALERTSFOREVER("") press("Flüstern") press("Modern") press("Klassisch") press("Klassenfarbe") press("Nur Heiler") press("English") press("Nur eine Sprache")
 assert(HealerAlertsForeverDB.sightChannel=="whisper" and HealerAlertsForeverDB.style=="class" and HealerAlertsForeverDB.windowWho=="healers")
 for _,w in ipairs(widgets) do if w.kind=="Button" and rawget(w,"label") and w.label.text=="-" then for i=1,60 do w.scripts.OnClick(w) end end end
 assert(HealerAlertsForeverDB.manaPercent==10 and HealerAlertsForeverDB.sightPause==5 and HealerAlertsForeverDB.windowScale==60)
@@ -386,16 +388,68 @@ assert(HealerAlertsForeverDB.textMana=="OOM soon") press("x") assert(ns.preview=
 run("status", 'SlashCmdList.HEALERALERTSFOREVER("status") assert(#printed==7)', [])
 run("no secrets api", "issecretvalue=nil hidden=false mana=900 wait()", [])
 run("style follows the client", 'assert(ns.AutoStyle()=="classic") build=120007 assert(ns.AutoStyle()=="modern")', [])
+
+# languages
+SIGHTS = 'mouseover="party1" err(3)'
+def spoken(name, client, expected, saved=""):
+    run("language: " + name, SIGHTS, ["PARTY:nil:Anna: " + expected], f'client="{client}" ' + saved)
+spoken("French client", "frFR", "hors de vue / Out of line of sight")
+spoken("English client says it once", "enUS", "Out of line of sight")
+spoken("British client", "enGB", "Out of line of sight")
+spoken("Mexican client uses Spanish", "esMX", "fuera de la línea de visión / Out of line of sight")
+spoken("Russian client", "ruRU", "вне поля зрения / Out of line of sight")
+spoken("Korean client", "koKR", "시야 밖입니다 / Out of line of sight")
+spoken("unknown client", "xxXX", "Out of line of sight")
+spoken("other second language", "deDE", "außer Sicht / вне поля зрения", 'HealerAlertsForeverDB={settings=7,icons=false,language2="ruRU"}')
+spoken("other first language", "deDE", "hors de vue / Out of line of sight", 'HealerAlertsForeverDB={settings=7,icons=false,language="frFR"}')
+spoken("only one", "deDE", "außer Sicht", 'HealerAlertsForeverDB={settings=7,icons=false,language2="none"}')
+spoken("same one twice", "deDE", "außer Sicht", 'HealerAlertsForeverDB={settings=7,icons=false,language2="deDE"}')
+spoken("old choice both", "deDE", SIGHT, 'HealerAlertsForeverDB={settings=6,icons=false,language="both"}')
+spoken("old choice English", "deDE", "Out of line of sight", 'HealerAlertsForeverDB={settings=6,icons=false,language="en"}')
+spoken("own text stays", "frFR", "komm her", 'HealerAlertsForeverDB={settings=6,icons=false,language="both",textSight="{name}: komm her"}')
+run("too long for two languages", "ns.TEXTS.enUS.Sight='{name}: '..string.rep('x',240) " + SIGHTS, ["PARTY:nil:Anna: außer Sicht"])
+run("language lists", """local db=HealerAlertsForeverDB SlashCmdList.HEALERALERTSFOREVER("") assert(db.language=="auto" and db.language2=="enUS")
+press("English  v") press("Russian",2) assert(db.language2=="ruRU" and db.language=="auto") press("Russian  v") press("Nur eine Sprache") assert(db.language2=="none")
+press("Automatisch (Deutsch)  v") press("Italiano") assert(db.language=="itIT") press("Meldungen")""", [])
+
+codes = [c for c in re.findall(r'{ "(\w{4})", "', (ADDON / "Locale.lua").read_text())]
+assert len(codes) == 10
+sources = "".join((ADDON / f).read_text() for f in FILES)
+used = set(re.findall(r'\bL\(("(?:[^"\\]|\\.)*")\)', sources))
+assert len(used) > 90
+lua = start()
+texts, words = lua.globals().ns.TEXTS, lua.globals().ns.WORDS
+used = {lua.eval(u) for u in used}
+for code in codes:
+    assert set(texts[code]) == set(texts.enUS), code
+    for kind, text in texts[code].items():
+        named = texts.enUS[kind].startswith("{name}: ")
+        assert text.startswith("{name}: ") == named and "|" not in text and "!" not in text, (code, kind)
+    if code != "enUS":
+        assert set(words[code]) == used, (code, used ^ set(words[code]))
+    count += 1
+# Every pair fits into one chat line, with the longest name and icon.
+for first in codes:
+    for second in codes:
+        lua.execute(f'ns.db.language="{first}" ns.db.language2="{second}"')
+        for kind in ("Sight", "Resurrect", "Innervate", "Control"):
+            text = lua.globals().ns.BuildText(kind, "Ж" * 12, None, "{rt7} ")
+            assert len(("[Healer Alerts] " + text).encode()) <= 255, (first, second, text)
+count += 1
 print(count, "checks passed")
 
 if "--html" in sys.argv:
     # The panels are drawn from the positions, sizes and colours the addon really sets.
+    # --lang ruRU draws another language, --all every page, --list the open list of the second language.
     import html
+    LANG = sys.argv[sys.argv.index("--lang") + 1] if "--lang" in sys.argv else "deDE"
+    TABS = ("Messages", "More", "Line of sight", "Warning", "Mana window", "Look") if "--all" in sys.argv else ("Messages", "More")
+    EXTRA = 'press("English  v")' if "--list" in sys.argv else ""
     def css(c, fallback="none"):
         c = list(c.values()) if c else None
         return "rgba(%d,%d,%d,%s)" % (c[0] * 255, c[1] * 255, c[2] * 255, c[3] if len(c) > 3 else 1) if c else fallback
-    def draw(lua, tab, build):
-        lua.execute(f'build={build} SlashCmdList.HEALERALERTSFOREVER("") press("{tab}")')
+    def draw(lua, tab, build, extra=""):
+        lua.execute(f'build={build} SlashCmdList.HEALERALERTSFOREVER("") press("{tab}") {extra}')
         widgets = list(lua.globals().widgets.values())
         root = next(w for w in widgets if w.kind == "Frame" and w.w == 640)
         def node(w):
@@ -425,6 +479,7 @@ if "--html" in sys.argv:
     .Text{white-space:nowrap}.Text[style*="width:"]{white-space:normal}.EditBox{padding:3px 8px;overflow:hidden;white-space:nowrap;color:#fff}
     .GameFontHighlightSmall{font-size:12px}.GameFontNormalLarge{font-size:19px}.classic{--r:4px;font-family:"Liberation Serif",serif}.classic .root{border:7px ridge #8a7a55;border-radius:8px;background:#14110d!important;border-color:#8a7a55!important}.modern{--r:0}.wrap{position:relative}.Texture{color:#ffd100;font-size:20px;line-height:22px;text-align:center}</style>"""
     for name, build in (("classic", 16001), ("modern", 120007)):
-        for tab in ("Meldungen", "Weitere"):
-            page += f'<div class="wrap {name}">{draw(start(), tab, build)}</div>'
+        for tab in TABS:
+            client = start(f'client="{LANG}" ')
+            page += f'<div class="wrap {name}">{draw(client, client.globals().ns.L(tab), build, EXTRA)}</div>'
     pathlib.Path(sys.argv[sys.argv.index("--html") + 1]).write_text(page)
