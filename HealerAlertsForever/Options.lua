@@ -144,6 +144,7 @@ local function messagesPage(page)
     check(page, T("Icons such as a skull in the chat", "Symbole wie Totenkopf im Chat"), "icons", 300, -336)
     check(page, T("Button in groups without roles", "Knopf in Gruppen ohne Rolle"), "roleButton", 300, -302)
     check(page, T("Start every message with [Healer Alerts]", "Jede Nachricht mit [Healer Alerts] beginnen"), "tag", 0, -370)
+    check(page, T("Battlegrounds: only /say", "Schlachtfeld: nur /sagen"), "battlegroundSay", 300, -370)
 end
 
 local function morePage(page)

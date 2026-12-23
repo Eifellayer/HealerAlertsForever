@@ -52,7 +52,8 @@ function GetCVarBool() return noflash end
 RAID_CLASS_COLORS={DRUID={r=1,g=.49,b=.04},PRIEST={r=1,g=1,b=1}}
 function IsInRaid() return raid end
 function IsInGroup(c) if c==2 then return lfg end return grouped end
-function IsInInstance() return instance,"party" end
+kind="party"
+function IsInInstance() return instance,kind end
 function GetMouseFoci() return {mouse} end
 function unitframe(u) return {GetAttribute=function() return nil end,GetParent=function() return {GetAttribute=function(_,k) return k=="unit" and u or nil end} end} end
 -- spells: id = cost; the player can pay when real mana (0-1000) covers it
@@ -159,6 +160,13 @@ run("hidden name", 'secret.Anna=true mouseover="party1" err(3)', [])
 run("hidden error text", 'secret.LOS=true mouseover="party1" err(3)', [])
 run("raid", 'raid=true mouseover="party1" err(3)', [P1.replace("PARTY", "RAID")])
 run("group finder", 'lfg=true mouseover="party1" err(3)', [P1.replace("PARTY", "INSTANCE_CHAT")])
+SAY = P1.replace("PARTY", "SAY")
+run("battleground", 'kind="pvp" lfg=true raid=true mouseover="party1" err(3)', [SAY])
+run("battleground, no whisper either", 'kind="pvp" mouseover="party1" err(3)', [SAY], 'HealerAlertsForeverDB={sightChannel="whisper"}')
+run("battleground, switched off", 'kind="pvp" lfg=true mouseover="party1" err(3)', [P1.replace("PARTY", "INSTANCE_CHAT")], 'HealerAlertsForeverDB={battlegroundSay=false}')
+run("battleground, chat locked", 'kind="pvp" locked=true mouseover="party1" err(3)', [])
+run("hidden kind of instance", 'kind=H mouseover="party1" err(3)', [P1])
+run("arena", 'kind="arena" mouseover="party1" err(3)', [P1])
 run("whisper", 'mouseover="party2" err(3)', ["WHISPER:Bo-Realm:Bo: " + SIGHT], 'HealerAlertsForeverDB={sightChannel="whisper"}')
 run("own text", 'mouseover="party1" err(3)', ["PARTY:nil:Hey Anna!"], 'HealerAlertsForeverDB={textSight="Hey {name}!"}')
 run("without the short name", 'mouseover="party1" err(3)', [P1], "HealerAlertsForeverDB={tag=false}", tag="")

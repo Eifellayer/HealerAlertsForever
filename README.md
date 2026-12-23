@@ -12,6 +12,7 @@ Healer callouts for the group chat in World of Warcraft Forever: line of sight, 
 
 - The same message comes at most once every 20 seconds, and aggro has to last before it is reported.
 - Speaks only while your role is healer, by default only in dungeons, raids and battlegrounds.
+- On battlegrounds it only uses /say.
 - Red screen edge and a discreet sound on aggro, only for you.
 - Every message can be switched off and most of them reworded: `/haf`
 
@@ -19,7 +20,7 @@ WoW locks the group chat for addons during boss fights, so no message can come t
 
 ## Deutsch
 
-Heiler-Meldungen für den Gruppenchat in World of Warcraft Forever: Sichtlinie, wenig Mana, Aggro, wenig Leben, betäubt oder gesilenced. Dazu ein roter Bildschirmrand und ein dezenter Ton bei Aggro, nur für dich. Einstellungen mit `/haf`.
+Heiler-Meldungen für den Gruppenchat in World of Warcraft Forever: Sichtlinie, wenig Mana, Aggro, wenig Leben, betäubt oder gesilenced. Dazu ein roter Bildschirmrand und ein dezenter Ton bei Aggro, nur für dich. Auf Schlachtfeldern meldet es nur in /sagen. Einstellungen mit `/haf`.
 
 In Bosskämpfen sperrt WoW den Gruppenchat für Addons, dort kommt also keine Meldung. Im Dungeon bewährt haben sich bisher Sichtlinie, Aggro und wenig Mana, alles andere ist nur außerhalb des Spiels getestet.
 

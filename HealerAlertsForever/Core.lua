@@ -11,6 +11,7 @@ ns.DEFAULTS = {
     roleButton = true,          -- button for groups without assigned roles
     manualOn = false,           -- what that button is set to
     instancesOnly = true,       -- dungeons, raids, battlegrounds and arenas
+    battlegroundSay = true,     -- battlegrounds: only /say, nothing in the battleground, raid or party chat
     tag = true,                 -- start every message with the short name of the addon
     style = "auto",             -- "auto", "classic", "modern" or "class"
 
@@ -193,7 +194,14 @@ function ns.ChatLocked()
     return not ok or isSecret(locked) or locked == true
 end
 
+local function onBattleground()
+    local ok, _, kind = pcall(IsInInstance)
+    return ok and not isSecret(kind) and kind == "pvp"
+end
+
 local function groupChannel()
+    -- Addons may use /say without a key press only in instances, and a battleground is one.
+    if ns.db.battlegroundSay and onBattleground() then return "SAY" end
     if LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then return "INSTANCE_CHAT" end
     if IsInRaid() then return "RAID" end
     if IsInGroup() then return "PARTY" end
@@ -237,7 +245,8 @@ function ns.Say(kind, name, whisperTo, variant)
     if #text > MAX_BYTES then text = ns.BuildText(kind, name, variant) end
     -- A long own text goes out without the short name rather than not at all.
     if ns.db.tag and #ns.TAG + #text <= MAX_BYTES then text = ns.TAG .. text end
-    local channel = whisperTo and "WHISPER" or groupChannel()
+    local channel = groupChannel()
+    if whisperTo and channel ~= "SAY" then channel = "WHISPER" else whisperTo = nil end
     local send = C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage
     if not channel or not send or #text > MAX_BYTES then ns.LogSkip(kind, "no channel or text too long") return false end
     lastSent = text
@@ -246,7 +255,7 @@ function ns.Say(kind, name, whisperTo, variant)
     return sent
 end
 
-for _, event in ipairs({ "PARTY", "PARTY_LEADER", "RAID", "RAID_LEADER", "INSTANCE_CHAT", "INSTANCE_CHAT_LEADER" }) do
+for _, event in ipairs({ "SAY", "PARTY", "PARTY_LEADER", "RAID", "RAID_LEADER", "INSTANCE_CHAT", "INSTANCE_CHAT_LEADER" }) do
     ns.On("CHAT_MSG_" .. event, function(text)
         if not lastSent or isSecret(text) or text ~= lastSent then return end
         lastSent = nil

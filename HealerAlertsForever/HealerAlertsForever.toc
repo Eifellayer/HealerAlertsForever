@@ -2,7 +2,7 @@
 ## Title: Healer Alerts Forever
 ## Notes: Healer messages for your group: line of sight, low mana, aggro, low health, stunned or silenced. Red screen edge and sound on aggro.
 ## Notes-deDE: Heiler-Meldungen für deine Gruppe: Sichtlinie, wenig Mana, Aggro, wenig Leben, betäubt oder gesilenced. Roter Bildschirmrand und Ton bei Aggro.
-## Version: 1.0.0
+## Version: 1.0.1
 ## IconTexture: Interface\Icons\Spell_Holy_FlashHeal
 ## SavedVariables: HealerAlertsForeverDB
 ## AddonCompartmentFunc: HealerAlertsForever_OnCompartmentClick
