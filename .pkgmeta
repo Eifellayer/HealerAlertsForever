@@ -1,0 +1,17 @@
+# Settings for the BigWigs packager (.github/workflows/release.yml)
+package-as: HealerAlertsForever
+
+move-folders:
+  HealerAlertsForever/HealerAlertsForever: HealerAlertsForever
+
+ignore:
+  - docs
+  - media
+  - tests
+  - tools
+  - README.md
+  - CHANGELOG.md
+
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown

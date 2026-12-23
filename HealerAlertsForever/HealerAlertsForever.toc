@@ -1,0 +1,22 @@
+## Interface: 16001, 120007, 120100, 120105, 120107, 120200
+## Title: Healer Alerts Forever
+## Notes: Healer messages for your group: line of sight, low mana, aggro, low health, stunned or silenced. Red screen edge and sound on aggro.
+## Notes-deDE: Heiler-Meldungen für deine Gruppe: Sichtlinie, wenig Mana, Aggro, wenig Leben, betäubt oder gesilenced. Roter Bildschirmrand und Ton bei Aggro.
+## Version: 1.0.0
+## IconTexture: Interface\Icons\Spell_Holy_FlashHeal
+## SavedVariables: HealerAlertsForeverDB
+## AddonCompartmentFunc: HealerAlertsForever_OnCompartmentClick
+## X-License: MIT
+## X-Curse-Project-ID: 1897944
+
+Core.lua
+Sight.lua
+Sounds.lua
+Warning.lua
+Alerts.lua
+Control.lua
+Casts.lua
+Style.lua
+ManaWindow.lua
+RoleButton.lua
+Options.lua
