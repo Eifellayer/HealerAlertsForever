@@ -17,7 +17,8 @@ jobs:
         with:
           fetch-depth: 0
       - name: Tag and addon version must match
-        run: grep -qx "## Version: ${GITHUB_REF_NAME#v}" <(tr -d '\r' < HealerAlertsForever/HealerAlertsForever.toc)
+        run: |
+          grep -qx "## Version: ${GITHUB_REF_NAME#v}" <(tr -d '\r' < HealerAlertsForever/HealerAlertsForever.toc)
       # Only WoW Forever: the other game versions in the .toc are not tested in the game.
       - uses: BigWigsMods/packager@v2
         with:
