@@ -98,7 +98,9 @@ LowHealthFrame=CreateFrame("Low"); LowHealthFrame.shown=false
 function event(...) for _,w in ipairs(widgets) do if w.kind=="Frame" and w.scripts.OnEvent then w.scripts.OnEvent(w,...) end end end
 function cast(name,spell) event("UNIT_SPELLCAST_SENT","player",name,"guid",spell or 1) end
 function err(n,step,m) for _=1,n do now=now+(step or 0.5); event("UI_ERROR_MESSAGE",1,m or "LOS") end end
-function wait(s) now=now+(s or 1); tick() end
+function wait(s) now=now+(s or 1)
+ -- an enemy that never casts hits the player
+ if threat==3 and casting==nil and not nohit then event("UNIT_COMBAT","player","WOUND","",8,1) end tick() end
 function press(label) for _,w in ipairs(widgets) do if w.kind=="Button" and rawget(w,"label") and w.label.text==label then w.scripts.OnClick(w) return end end error("no button "..label) end
 function glow() for _,w in ipairs(widgets) do if w.scripts.OnUpdate and not rawget(w,"text") then return w end end end
 function words() for _,w in ipairs(widgets) do if w.scripts.OnUpdate and rawget(w,"text") then return w end end end
@@ -237,8 +239,21 @@ HIDE = 'UnitIsUnit=function(a,b) if a:match(".target$") then return H end return
 run("spells on me, look hidden", HIDE + BURN + 'end assert(sounds==0)', [])
 run("aggro, look hidden", HIDE + 'combat=true threat=3 wait() wait(1.5) assert(sounds==1)', [AGGRO])
 run("aggro from an enemy nobody sees", 'unseen=true combat=true threat=3 wait() wait(3) wait(1)', [AGGRO])
-run("enemy stays after its spell", CAST + 'threat=3 casting=true wait() wait(3) casting=false wait(0.4) wait(1.5) wait(1.5)', [AGGRO])
-run("aggro goes on while it casts", CAST + 'threat=3 wait() wait(2) for i=1,9 do casting=true wait(3) casting=false wait(3) end assert(sounds==1)', [AGGRO])
+run("enemy hits on after its spell", HIT + 'threat=3 casting=true wait() wait(3) casting=false wait(1) hit(1) wait(1.5) for i=1,5 do hit(1) wait(1) end', [AGGRO])
+run("enemy lingers after its spell", HIT + 'threat=3 casting=true wait() wait(3) casting=false hit(1) wait(1) wait(1.5) wait(3) threat=0 wait() assert(sounds==0)', [])
+run("two random spells, the enemy idles in between", HIT + 'threat=3 for i=1,2 do burst(3) casting=false hit(1) for n=1,3 do wait(0.8) end end threat=0 wait() assert(sounds==0)', [])
+PLATES = """nohit=true look={} spell={} UnitExists=function(u) return u=="player" or u:find("party") and not u:find("target") or look[u]~=nil end
+UnitCanAttack=function(_,u) return look[u]~=nil end UnitIsPlayer=function(u) return look[u]==nil end UnitName=function() return H end UnitGUID=function() return H end
+UnitIsUnit=function() return H end UnitThreatSituation=function(_,u) if u then return look[u] and 3 or 0 end return threat end
+UnitCastingInfo=function(u) return spell[u] end combat=true threat=3
+function hit(n) for i=1,n do event("UNIT_COMBAT","player","WOUND","",H,8) end end """
+run("another enemy glances after a spell", PLATES + 'look.nameplate1=1 spell.nameplate1=H wait() wait(2) look.nameplate1=nil spell.nameplate1=nil look.nameplate2=1 hit(1) wait(0.4) wait(2) look.nameplate2=nil look.nameplate3=1 wait(0.4) wait(2) look.nameplate3=nil threat=0 wait() assert(sounds==0)', [])
+run("melee enemy next to a caster", PLATES + 'look.nameplate1=1 spell.nameplate1=H look.nameplate2=1 for i=1,5 do hit(1) wait() end assert(sounds==1)', [AGGRO])
+run("melee enemy hurts", PLATES + 'look.nameplate2=1 wait(0.4) hit(1) wait(0.8) wait(0.4) assert(sounds==1)', [AGGRO])
+run("enemy still running to me", PLATES + 'look.nameplate2=1 wait(0.4) wait(2) assert(sounds==0) wait(1.2) assert(sounds==1)', [AGGRO])
+run("target is not counted twice", PLATES + 'look.nameplate1=1 look.target=1 spell.nameplate1=H wait() spell.nameplate1=nil wait(1.5) wait(2) assert(sounds==0)', [])
+run("new enemy on an old nameplate", PLATES + 'look.nameplate1=1 spell.nameplate1=H wait() spell.nameplate1=nil event("NAME_PLATE_UNIT_REMOVED","nameplate1") now=now+6 wait() hit(1) wait(1.5) assert(sounds==1)', [AGGRO])
+run("aggro goes on while it casts", CAST + 'threat=3 wait() wait(3) for i=1,9 do casting=true wait(3) casting=false wait(3) end assert(sounds==1)', [AGGRO])
 run("different enemies look in turn", 'UnitGUID=function() return guid end combat=true threat=H target="npc" totme=true for i=1,9 do guid="g"..i wait(0.4) wait(1.5) end', [])
 run("aggro again within the pause", "combat=true for i=1,3 do threat=3 wait() wait(2) threat=0 wait() end", [AGGRO])
 # loss of control

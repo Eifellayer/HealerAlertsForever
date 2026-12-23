@@ -108,14 +108,32 @@ end
 -- An enemy often looks at a player for one spell only (Mana Burn on a random player, for example), and
 -- in a pull the first hit may land anywhere. Only what lasts this long (in seconds) counts as aggro.
 local LASTS = {
-    threat = 1.2,           -- the client reports the threat, and an enemy on the player is in view
-    target = 2.5,           -- threat is hidden, or that enemy has just cast something on the player
+    threat = 1.2,           -- the client reports the threat, an enemy on the player is in view and it hurts
+    noHit = 3,              -- the same, but the player was not hit since, or an enemy has just cast on the player
+    target = 2.5,           -- threat is hidden
     unseen = 4,             -- threat without an enemy in view: it may be casting
 }
 -- An attacker that only casts: the client says that the player was hit but not by whom. So the same enemy
 -- has to look at the player all the time, between its casts too, while the player takes several hits.
 local CASTER_TIME, CASTER_HITS = 10, 3
 local AFTER_CAST = 5        -- seconds after a cast on the player in which the longer time applies
+-- An enemy that has cast on the player still looks at the player between two random spells. It stays a
+-- caster for this long, unless it keeps hitting after its last spell has landed: then it fights the player.
+local CASTER_MEMORY, SPELL_LANDS, MELEE_HITS = 10, 2, 2
+local hits = 0              -- hits taken so far
+local castBy = {}           -- enemy -> { time, hits }: its last spell on the player, hits when that had landed
+ns.On("NAME_PLATE_UNIT_REMOVED", function(unit) if not ns.IsSecret(unit) then castBy[unit] = nil end end)
+
+local function isCaster(key, casting)
+    local now = GetTime()
+    if casting then castBy[key] = { time = now } return true end
+    local last = castBy[key]
+    if not last then return false end
+    if now - last.time >= SPELL_LANDS then last.hits = last.hits or hits end
+    if now - last.time < CASTER_MEMORY and not (last.hits and hits - last.hits >= MELEE_HITS) then return true end
+    castBy[key] = nil
+    return false
+end
 
 local function isCasting(unit)
     for _, info in ipairs({ UnitCastingInfo or false, UnitChannelInfo or false }) do
@@ -140,18 +158,27 @@ end
 
 -- Enemies that look at the player: those that do not cast as { key, note }, and those that cast.
 local function enemiesOnMe(withNameplates)
-    local units = { "target" }
-    for _, unit in ipairs(ns.GroupUnits()) do units[#units + 1] = unit .. "target" end
-    for i = 1, 5 do units[#units + 1] = "boss" .. i end
-    for i = 1, withNameplates and 40 or 0 do units[#units + 1] = "nameplate" .. i end
     local found, casters = {}, {}
-    for _, unit in ipairs(units) do
-        if enemyOnMe(unit) then
-            local name = read(UnitName, unit) or "name hidden"
-            local list = isCasting(unit) and casters or found
-            list[#list + 1] = { key = read(UnitGUID, unit) or unit, name = name, note = unit .. ": " .. name }
+    local function look(units)
+        for _, unit in ipairs(units) do
+            if enemyOnMe(unit) then
+                local name = read(UnitName, unit) or "name hidden"
+                local key, casting = read(UnitGUID, unit) or unit, isCasting(unit)
+                local list = isCaster(key, casting) and casters or found
+                list[#list + 1] = { key = key, name = name, casting = casting, note = unit .. ": " .. name }
+            end
         end
     end
+    -- The client hides which enemy is which. A nameplate stays with its enemy, "target" does not, so the
+    -- other names are only used when no nameplate looks at the player.
+    local units = {}
+    for i = 1, withNameplates and 40 or 0 do units[i] = "nameplate" .. i end
+    look(units)
+    if found[1] or casters[1] then return found, casters end
+    units = { "target" }
+    for _, unit in ipairs(ns.GroupUnits()) do units[#units + 1] = unit .. "target" end
+    for i = 1, 5 do units[#units + 1] = "boss" .. i end
+    look(units)
     return found, casters
 end
 
@@ -167,7 +194,9 @@ local function seesAggro()
     local looking = {}
     for _, enemy in ipairs(found) do looking[enemy.key] = true end
     for _, enemy in ipairs(casters) do looking[enemy.key] = true end
-    if casters[1] then lastCast = GetTime() end
+    for _, enemy in ipairs(casters) do
+        if enemy.casting then lastCast = GetTime() end
+    end
     if not known then
         for _, enemy in ipairs(found) do
             enemy.lasts, enemy.note = LASTS.target, "threat hidden, " .. enemy.note
@@ -176,7 +205,12 @@ local function seesAggro()
     end
     if found[1] then
         local afterCast = lastCast and GetTime() - lastCast < AFTER_CAST
-        return { { key = "threat", note = "threat 3, " .. found[1].note, lasts = afterCast and LASTS.target or LASTS.threat } }, casters, looking
+        -- Each enemy for itself: several that glance at the player in turn are no aggro.
+        for _, enemy in ipairs(found) do
+            enemy.lasts, enemy.note = LASTS.noHit, "threat 3, " .. enemy.note
+            if not afterCast then enemy.hurts = LASTS.threat end
+        end
+        return found, casters, looking
     end
     if casters[1] then return {}, casters, looking end
     return { { key = "threat", note = "threat 3, no enemy in view", lasts = LASTS.unseen } }, {}, {}
@@ -185,7 +219,7 @@ end
 local since = {}            -- enemy -> { time, note }: how long each one has been looking at the player
 local counted, loggedCaster
 local hitsHidden            -- does the client hide what kind of hit it was?
-local hits, stays = 0, {}   -- hits taken so far; enemy -> { time, hits } since when it looks at the player
+local stays = {}            -- enemy -> { time, hits } since when it looks at the player
 ns.On("UNIT_COMBAT", function(unit, action)
     if ns.IsSecret(unit) or unit ~= "player" then return end
     hitsHidden = ns.IsSecret(action)
@@ -193,6 +227,7 @@ ns.On("UNIT_COMBAT", function(unit, action)
 end)
 local function log(line) if ns.MaySpeak() then ns.Log(line) end end
 local function forgetAggro() since, stays, counted, loggedCaster = {}, {}, nil, nil end
+ns.On("PLAYER_REGEN_ENABLED", function() castBy, lastCast = {}, nil end)
 
 local function hasAggro()
     local now = GetTime()
@@ -205,7 +240,7 @@ local function hasAggro()
         forgetAggro()
         return false
     end
-    if caster and caster ~= loggedCaster then log("cast on me, ignored: " .. caster) end
+    if caster and caster ~= loggedCaster then log("cast on me, ignored: " .. casters[1].note) end
     loggedCaster = caster
     for key in pairs(stays) do
         if not looking[key] then stays[key] = nil end
@@ -220,11 +255,13 @@ local function hasAggro()
     end
     local still = {}
     for _, enemy in ipairs(found) do
-        local entry = since[enemy.key] or { time = now, note = enemy.note }
+        local entry = since[enemy.key] or { time = now, note = enemy.note, hits = hits }
         still[enemy.key] = entry
-        if not counted and now - entry.time >= enemy.lasts then
+        local lasts = enemy.hurts and hits > entry.hits and enemy.hurts or enemy.lasts
+        if not counted and now - entry.time >= lasts then
             counted = entry.time
-            log("AGGRO: " .. enemy.note)
+            log(("AGGRO: %s, %d hits in %.1f s%s"):format(enemy.note, hits - entry.hits, now - entry.time,
+                lastCast and (", last cast on me %.0f s ago"):format(now - lastCast) or ""))
         end
     end
     for key, entry in pairs(since) do
