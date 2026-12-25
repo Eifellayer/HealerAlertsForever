@@ -1,9 +1,15 @@
 # A tag such as v1.0.1 runs the tests, creates the GitHub release and uploads to CurseForge.
+# Started by hand it does the same and sets the tag itself, for the version named in the .toc.
 # The upload needs the repository secret CF_API_TOKEN; without it that step is skipped.
 name: Release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag of the new version, for example v1.0.2"
+        required: true
 permissions:
   contents: write
 jobs:
@@ -12,13 +18,22 @@ jobs:
   release:
     needs: test
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
       - name: Tag and addon version must match
         run: |
-          grep -qx "## Version: ${GITHUB_REF_NAME#v}" <(tr -d '\r' < HealerAlertsForever/HealerAlertsForever.toc)
+          grep -qx "## Version: ${TAG#v}" <(tr -d '\r' < HealerAlertsForever/HealerAlertsForever.toc)
+      # Fails when the tag exists already, so no version is published twice. A tag set with this
+      # token does not start the workflow again.
+      - name: Set the tag
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          git tag "$TAG"
+          git push origin "refs/tags/$TAG"
       # Only WoW Forever: the other game versions in the .toc are not tested in the game.
       - uses: BigWigsMods/packager@v2
         with:
