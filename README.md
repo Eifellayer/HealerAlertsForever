@@ -1,6 +1,6 @@
 # Healer Alerts Forever
 
-<img src="media/logo.png" width="120" alt="Logo: a speech bubble with a green cross">
+<img src="media/logo.png" width="320" alt="Logo: an annoyed healer shouts a warning while the group runs away">
 
 Healer callouts for the group chat in World of Warcraft Forever: line of sight, low mana, aggro, low health, stunned or silenced. Short lines in the language of your game and in English, and only when they matter.
 
@@ -35,6 +35,6 @@ Open an [issue](../../issues) or write a comment on CurseForge. The log in `/haf
 
 - `HealerAlertsForever/` is the addon folder.
 - `pip install lupa` and `python -I tests/test_addon.py` run the addon against a mocked client.
-- `tools/` creates the sounds and the logo. Origins: [docs/herkunft.md](docs/herkunft.md) (German).
+- `tools/` creates the sounds and the former logo. Origins: [docs/herkunft.md](docs/herkunft.md) (German).
 
 MIT License, see [LICENSE](LICENSE).

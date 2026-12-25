@@ -17,4 +17,4 @@ cx,cy=800,680
 for w,h in ((150,470),(470,150)): d.rounded_rectangle([cx-w//2,cy-h//2,cx+w//2,cy+h//2],34,fill=(38,122,62))
 # sound waves
 for r in (150,250,350): d.arc([1130-r,1130-r,1130+r,1130+r],-5,95,fill=(255,196,70),width=44)
-im.resize((400,400),Image.LANCZOS).save(pathlib.Path(__file__).resolve().parent.parent / "media" / "logo.png")
+im.resize((400,400),Image.LANCZOS).save(pathlib.Path(__file__).resolve().parent.parent / "media" / "logo-old.png")
