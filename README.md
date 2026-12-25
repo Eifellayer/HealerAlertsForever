@@ -1,6 +1,6 @@
 # Healer Alerts Forever
 
-<img src="media/logo.png" width="320" alt="Logo: a small healer runs from a crowd of enemies and shouts a warning">
+<img src="media/logo.png" width="320" alt="Logo: a small healer runs away shouting, a wolf beside her, while the tank holds back a crowd of enemies">
 
 Healer callouts for the group chat in World of Warcraft Forever: line of sight, low mana, aggro, low health, stunned or silenced. Short lines in the language of your game and in English, and only when they matter.
 
